@@ -572,11 +572,12 @@ Misc_Section_Button.TextScaled = true
 Misc_Section_Button.TextSize = 14.000
 Misc_Section_Button.TextWrapped = true
 
+-- ========== SAFE ENHANCED HOME SECTION (repositioned) ==========
 Home_Section.Name = "Home_Section"
 Home_Section.Parent = Background
 Home_Section.Active = true
-Home_Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-Home_Section.BackgroundTransparency = 1.000
+Home_Section.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Home_Section.BackgroundTransparency = 0.2
 Home_Section.BorderColor3 = Color3.fromRGB(20, 20, 20)
 Home_Section.BorderSizePixel = 0
 Home_Section.Position = UDim2.new(0, 105, 0, 30)
@@ -584,43 +585,199 @@ Home_Section.Size = UDim2.new(0, 395, 0, 320)
 Home_Section.CanvasSize = UDim2.new(0, 0, 0, 0)
 Home_Section.ScrollBarThickness = 5
 
-Profile_Image.Name = "Profile_Image"
-Profile_Image.Parent = Home_Section
+-- Profile picture with circular mask and glow
+local ProfileFrame = Instance.new("Frame")
+ProfileFrame.Parent = Home_Section
+ProfileFrame.BackgroundTransparency = 1
+ProfileFrame.Position = UDim2.new(0, 20, 0, 10)  -- moved up from 20 to 10
+ProfileFrame.Size = UDim2.new(0, 90, 0, 90)     -- slightly smaller
+
+local ProfileGlow = Instance.new("ImageLabel")
+ProfileGlow.Parent = ProfileFrame
+ProfileGlow.BackgroundTransparency = 1
+ProfileGlow.Size = UDim2.new(1, 10, 1, 10)
+ProfileGlow.Position = UDim2.new(0, -5, 0, -5)
+ProfileGlow.Image = "rbxassetid://5028857070"
+ProfileGlow.ImageColor3 = Color3.fromRGB(204, 2, 2)
+ProfileGlow.ImageTransparency = 0.5
+
+local Profile_Image = Instance.new("ImageLabel")
+Profile_Image.Parent = ProfileFrame
+Profile_Image.BackgroundColor3 = Color3.fromRGB(20,20,20)
 Profile_Image.BorderSizePixel = 0
-Profile_Image.Position = UDim2.new(0, 25, 0, 25)
-Profile_Image.Size = UDim2.new(0, 100, 0, 100)
-Profile_Image.Image = "rbxassetid://99265809945689"
+Profile_Image.Size = UDim2.new(1, 0, 1, 0)
+Profile_Image.Image = Players:GetUserThumbnailAsync(plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
+local profileCorner = Instance.new("UICorner")
+profileCorner.CornerRadius = UDim.new(1, 0)
+profileCorner.Parent = Profile_Image
 
-Welcome_Label.Name = "Welcome_Label"
+-- Welcome text (moved up)
+local Welcome_Label = Instance.new("TextLabel")
 Welcome_Label.Parent = Home_Section
-Welcome_Label.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-Welcome_Label.BackgroundTransparency = 1.000
-Welcome_Label.BorderColor3 = Color3.fromRGB(20, 20, 20)
-Welcome_Label.BorderSizePixel = 0
-Welcome_Label.Position = UDim2.new(0, 150, 0, 25)
-Welcome_Label.Size = UDim2.new(0, 200, 0, 100)
-Welcome_Label.Font = Enum.Font.SourceSans
-Welcome_Label.Text = ("¡zdr bepce @"..plr.Name.."!\nnatiskai B za open i close.")
+Welcome_Label.BackgroundTransparency = 1
+Welcome_Label.Position = UDim2.new(0, 125, 0, 15)   -- adjusted
+Welcome_Label.Size = UDim2.new(0, 240, 0, 30)
+Welcome_Label.Font = Enum.Font.GothamBold
 Welcome_Label.TextColor3 = Color3.fromRGB(255, 255, 255)
-Welcome_Label.TextSize = 24.000
-Welcome_Label.TextWrapped = true
+Welcome_Label.TextSize = 22
 Welcome_Label.TextXAlignment = Enum.TextXAlignment.Left
-Welcome_Label.TextYAlignment = Enum.TextYAlignment.Top
+Welcome_Label.Text = "Welcome, " .. plr.Name
 
-Announce_Label.Name = "Announce_Label"
+local hour = tonumber(os.date("%H"))
+local greeting = "Have a great day!"
+if hour then
+    if hour < 12 then greeting = "Good morning!"
+    elseif hour < 18 then greeting = "Good afternoon!"
+    else greeting = "Good evening!" end
+end
+local GreetingSub = Instance.new("TextLabel")
+GreetingSub.Parent = Home_Section
+GreetingSub.BackgroundTransparency = 1
+GreetingSub.Position = UDim2.new(0, 125, 0, 45)    -- adjusted
+GreetingSub.Size = UDim2.new(0, 240, 0, 20)
+GreetingSub.Font = Enum.Font.SourceSans
+GreetingSub.TextColor3 = Color3.fromRGB(200, 200, 200)
+GreetingSub.TextSize = 14
+GreetingSub.TextXAlignment = Enum.TextXAlignment.Left
+GreetingSub.Text = greeting
+
+-- Simple announcement label (moved up)
+local Announce_Label = Instance.new("TextLabel")
 Announce_Label.Parent = Home_Section
-Announce_Label.BackgroundColor3 = Color3.fromRGB(220, 21, 193)
-Announce_Label.BorderColor3 = Color3.fromRGB(20, 20, 20)
-Announce_Label.BorderSizePixel = 0
-Announce_Label.Position = UDim2.new(0, 25, 0, 150)
-Announce_Label.Size = UDim2.new(0, 350, 0, 150)
+Announce_Label.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Announce_Label.BackgroundTransparency = 0.3
+Announce_Label.BorderColor3 = Color3.fromRGB(45,45,45)
+Announce_Label.Position = UDim2.new(0, 15, 0, 115)   -- was 105, now 115
+Announce_Label.Size = UDim2.new(0, 365, 0, 40)
 Announce_Label.Font = Enum.Font.SourceSans
-Announce_Label.Text = "ai kefi se na scripta tam."
 Announce_Label.TextColor3 = Color3.fromRGB(255, 255, 255)
-Announce_Label.TextSize = 24.000
-Announce_Label.TextWrapped = true
-Announce_Label.TextXAlignment = Enum.TextXAlignment.Left
-Announce_Label.TextYAlignment = Enum.TextYAlignment.Top
+Announce_Label.TextSize = 14
+Announce_Label.Text = "✨ Tip: Press B to hide/show the GUI!"
+local announceCorner = Instance.new("UICorner")
+announceCorner.CornerRadius = UDim.new(0, 8)
+announceCorner.Parent = Announce_Label
+
+-- Live stats panel (moved up)
+local StatsPanel = Instance.new("Frame")
+StatsPanel.Parent = Home_Section
+StatsPanel.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+StatsPanel.BackgroundTransparency = 0.4
+StatsPanel.BorderColor3 = Color3.fromRGB(204,2,2)
+StatsPanel.BorderSizePixel = 1
+StatsPanel.Position = UDim2.new(0, 15, 0, 175)   -- was 160, now 175
+StatsPanel.Size = UDim2.new(0, 365, 0, 60)
+local statsCorner = Instance.new("UICorner")
+statsCorner.CornerRadius = UDim.new(0, 6)
+statsCorner.Parent = StatsPanel
+
+local PingStat = Instance.new("TextLabel")
+PingStat.Parent = StatsPanel
+PingStat.BackgroundTransparency = 1
+PingStat.Position = UDim2.new(0, 10, 0, 5)
+PingStat.Size = UDim2.new(0, 110, 0, 20)
+PingStat.Font = Enum.Font.Gotham
+PingStat.TextColor3 = Color3.fromRGB(200,200,200)
+PingStat.TextSize = 14
+PingStat.Text = "📶 Ping: --ms"
+
+local PlayersStat = Instance.new("TextLabel")
+PlayersStat.Parent = StatsPanel
+PlayersStat.BackgroundTransparency = 1
+PlayersStat.Position = UDim2.new(0, 130, 0, 5)
+PlayersStat.Size = UDim2.new(0, 110, 0, 20)
+PlayersStat.Font = Enum.Font.Gotham
+PlayersStat.TextColor3 = Color3.fromRGB(200,200,200)
+PlayersStat.TextSize = 14
+PlayersStat.Text = "👥 Players: --"
+
+local FPSStat = Instance.new("TextLabel")
+FPSStat.Parent = StatsPanel
+FPSStat.BackgroundTransparency = 1
+FPSStat.Position = UDim2.new(0, 250, 0, 5)
+FPSStat.Size = UDim2.new(0, 110, 0, 20)
+FPSStat.Font = Enum.Font.Gotham
+FPSStat.TextColor3 = Color3.fromRGB(200,200,200)
+FPSStat.TextSize = 14
+FPSStat.Text = "⚡ FPS: --"
+
+local TimeStat = Instance.new("TextLabel")
+TimeStat.Parent = StatsPanel
+TimeStat.BackgroundTransparency = 1
+TimeStat.Position = UDim2.new(0, 10, 0, 30)
+TimeStat.Size = UDim2.new(0, 345, 0, 20)
+TimeStat.Font = Enum.Font.Gotham
+TimeStat.TextColor3 = Color3.fromRGB(200,200,200)
+TimeStat.TextSize = 14
+TimeStat.Text = "🕒 " .. os.date("%I:%M %p")
+
+-- Quick buttons (moved up)
+local QuickRespawn = Instance.new("TextButton")
+QuickRespawn.Parent = Home_Section
+QuickRespawn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+QuickRespawn.Text = "💀 Respawn"
+QuickRespawn.TextColor3 = Color3.fromRGB(255,255,255)
+QuickRespawn.Size = UDim2.new(0, 170, 0, 35)
+QuickRespawn.Position = UDim2.new(0, 15, 0, 255)   -- was 235, now 210
+QuickRespawn.Font = Enum.Font.GothamBold
+QuickRespawn.TextScaled = true
+local respawnCorner = Instance.new("UICorner")
+respawnCorner.CornerRadius = UDim.new(0, 6)
+respawnCorner.Parent = QuickRespawn
+
+local QuickRejoin = Instance.new("TextButton")
+QuickRejoin.Parent = Home_Section
+QuickRejoin.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+QuickRejoin.Text = "🔄 Rejoin"
+QuickRejoin.TextColor3 = Color3.fromRGB(255,255,255)
+QuickRejoin.Size = UDim2.new(0, 170, 0, 35)
+QuickRejoin.Position = UDim2.new(0, 210, 0, 255)   -- was 235, now 210
+QuickRejoin.Font = Enum.Font.GothamBold
+QuickRejoin.TextScaled = true
+local rejoinCorner = Instance.new("UICorner")
+rejoinCorner.CornerRadius = UDim.new(0, 6)
+rejoinCorner.Parent = QuickRejoin
+
+-- Button connections
+QuickRespawn.MouseButton1Click:Connect(function()
+    if plr.Character and plr.Character:FindFirstChildWhichIsA("Humanoid") then
+        plr.Character.Humanoid.Health = 0
+        SendNotify("System", "Respawning...", 2)
+    end
+end)
+
+QuickRejoin.MouseButton1Click:Connect(function()
+    game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, plr)
+end)
+
+-- Stats updater
+local lastFPS = 0
+local fpsCounter = 0
+local lastTime = tick()
+RunService.RenderStepped:Connect(function()
+    local now = tick()
+    fpsCounter = fpsCounter + 1
+    if now - lastTime >= 1 then
+        lastFPS = fpsCounter
+        fpsCounter = 0
+        lastTime = now
+    end
+    local ping = math.floor(GetPing() * 1000)
+    PingStat.Text = "📶 Ping: " .. ping .. "ms"
+    PlayersStat.Text = "👥 Players: " .. #Players:GetPlayers()
+    FPSStat.Text = "⚡ FPS: " .. lastFPS
+    TimeStat.Text = "🕒 " .. os.date("%I:%M %p")
+end)
+
+-- Pulse glow effect
+task.spawn(function()
+    while true do
+        for i = 0, 1, 0.05 do
+            ProfileGlow.ImageTransparency = 0.3 + math.sin(i * math.pi) * 0.3
+            task.wait(0.05)
+        end
+    end
+end)
+-- ========== END OF SAFE HOME SECTION ==========
 
 Character_Section.Name = "Character_Section"
 Character_Section.Parent = Background
