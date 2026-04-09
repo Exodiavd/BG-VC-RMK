@@ -1,4 +1,4 @@
---RELOAD GUI
+--RELOAD GUI.
 if getgenv().GUI_Loaded then
 	game:GetService("StarterGui"):SetCore("SendNotification", {Title = "Alert:",Text = "GUI Already loaded, Destroy GUI to re-execute",Duration = 10;})
 	return 
