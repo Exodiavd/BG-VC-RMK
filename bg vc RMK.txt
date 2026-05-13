@@ -37,6 +37,18 @@ local TargetedPlayer = nil
 local FlySpeed = 75
 local SavedCheckpoint = nil
 local FreeEmotesEnabled = false
+-- Auto-fire AFK event
+task.spawn(function()
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local AFKEvent = ReplicatedStorage:WaitForChild("AFKEvent", 10)
+    if AFKEvent then
+        AFKEvent:FireServer(true)
+        while true do
+            AFKEvent:FireServer(true)
+            task.wait(5)
+        end
+    end
+end)
 
 --FUNCTIONS
 _G.shield = function(id)
@@ -1707,28 +1719,28 @@ Mois7Hub_Button.TextScaled = true
 Mois7Hub_Button.TextSize = 14.000
 Mois7Hub_Button.TextWrapped = true
 
-local orca_Button = Instance.new("TextButton")
+local Rikesa_Button = Instance.new("TextButton")
 
-orca_Button.Name = "orca_Button"
-orca_Button.Parent = Scripts_Section
-orca_Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
-orca_Button.BackgroundTransparency = 0.500
-orca_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
-orca_Button.BorderSizePixel = 0
-orca_Button.Position = UDim2.new(0, 25, 0, 125)
-orca_Button.Size = UDim2.new(0, 150, 0, 30)
-orca_Button.Font = Enum.Font.Oswald
-orca_Button.Text = "Fe Risze"
-orca_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
-orca_Button.TextScaled = true
-orca_Button.TextSize = 14.000
-orca_Button.TextWrapped = true
+Rikesa_Button.Name = "Rikesa_Button"
+Rikesa_Button.Parent = Scripts_Section
+Rikesa_Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+Rikesa_Button.BackgroundTransparency = 0.500
+Rikesa_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Rikesa_Button.BorderSizePixel = 0
+Rikesa_Button.Position = UDim2.new(0, 25, 0, 125)
+Rikesa_Button.Size = UDim2.new(0, 150, 0, 30)
+Rikesa_Button.Font = Enum.Font.Oswald
+Rikesa_Button.Text = "Fe Risze"
+Rikesa_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+Rikesa_Button.TextScaled = true
+Rikesa_Button.TextSize = 14.000
+Rikesa_Button.TextWrapped = true
 
-orca_Button.MouseButton1Click:Connect(function()
+Rikesa_Button.MouseButton1Click:Connect(function()
 	--[[
 	WARNING: Heads up! This script has not been verified by ScriptBlox. Use at your own risk!
 ]]
-loadstring(game:HttpGet("https://pastexp.onrender.com/script/XR28251"))()
+loadstring(game:HttpGet("https://pastexp.onrender.com/script/rikesa-hub-522855"))()
 end)
 
 NamelessAdmin_Button.Name = "NamelessAdmin_Button"
@@ -2125,7 +2137,7 @@ CreateClicker(FreeEmotes_Button)
 CreateClicker(InfYield_Button)
 CreateClicker(SpinGui_Button)
 CreateClicker(CopyInvite_Button)
-CreateClicker(orca_Button)
+CreateClicker(Rikesa_Button)
 CreateClicker(kittyHub_Button)
 
 local function ChangeSection(SectionClicked)
