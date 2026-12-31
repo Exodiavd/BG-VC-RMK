@@ -176,6 +176,9 @@ local function SendNotify(title, message, duration)
 end
 
 -- ========== PORTAL TELEPORT FUNCTIONS (for NoRainbowUI_Button) ==========
+local PORTAL_B_TARGET = Vector3.new(-710.88, 595.15, -2147.33)
+local PORTAL_TWEEN_DURATION = 2.5
+
 local function getPortalPosition(portalModel)
     local success, pivot = pcall(function()
         return portalModel:GetPivot()
@@ -188,75 +191,58 @@ local function getPortalPosition(portalModel)
     return nil
 end
 
-local PORTAL_B_TARGET = Vector3.new(-710.88, 595.15, -2147.33)
-local PORTAL_B_DURATION = 2.5
+local function tweenToCFrame(rootPart, targetCFrame)
+    local wasAnchored = rootPart.Anchored
+    rootPart.Anchored = true
 
-local function tweenToPosition(target)
-    local char = plr.Character or plr.CharacterAdded:Wait()
-    local hrp = char:WaitForChild("HumanoidRootPart", 10)
-    if not hrp then
-        warn("[F] No HumanoidRootPart found")
-        return false
-    end
-
-    local wasAnchored = hrp.Anchored
-    hrp.Anchored = true
-
-    local tween = TweenService:Create(
-        hrp,
-        TweenInfo.new(PORTAL_B_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
-        { CFrame = CFrame.new(target) }
-    )
-
-    local ok, playbackState = pcall(function()
+    local success, playbackState = pcall(function()
+        local tween = TweenService:Create(
+            rootPart,
+            TweenInfo.new(PORTAL_TWEEN_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+            { CFrame = targetCFrame }
+        )
         tween:Play()
         return tween.Completed:Wait()
     end)
 
-    if hrp.Parent then
-        hrp.Anchored = wasAnchored
-    end
-
-    if not ok then
-        warn("[F] Tween teleport failed: " .. tostring(playbackState))
-        return false
-    end
-    if playbackState ~= Enum.PlaybackState.Completed then
-        warn("[F] Tween teleport was cancelled")
+    rootPart.Anchored = wasAnchored
+    if not success then
+        warn("Portal tween failed:", playbackState)
         return false
     end
 
-    print("[F] Tween complete — landed at " .. tostring(hrp.Position))
-    return true
+    return playbackState == Enum.PlaybackState.Completed
 end
 
 local function teleportToPortal(portalName)
+    local targetCFrame
     if portalName == "PortalB" then
-        local success = tweenToPosition(PORTAL_B_TARGET)
-        if success then
-            SendNotify("Teleported", "To " .. portalName, 2)
+        targetCFrame = CFrame.new(PORTAL_B_TARGET)
+    else
+        local portal = workspace:FindFirstChild(portalName)
+        if not portal then
+            SendNotify("Portal Error", "Portal '" .. portalName .. "' not found in workspace", 3)
+            return false
         end
-        return success
+        targetCFrame = getPortalPosition(portal)
+        if not targetCFrame then return false end
+        targetCFrame = targetCFrame + Vector3.new(0, 3, 0)
     end
 
-    local portal = workspace:FindFirstChild(portalName)
-    if not portal then
-        SendNotify("Portal Error", "Portal '"..portalName.."' not found in workspace", 3)
+    local char = plr.Character or plr.CharacterAdded:Wait()
+    local rootPart = char:FindFirstChild("HumanoidRootPart") or char:WaitForChild("HumanoidRootPart", 10)
+    if not rootPart then
+        SendNotify("Portal Error", "HumanoidRootPart was not found", 3)
         return false
     end
-    local targetCFrame = getPortalPosition(portal)
-    if not targetCFrame then return false end
-    targetCFrame = targetCFrame + Vector3.new(0, 3, 0)
-    local char = plr.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if hrp then
-        hrp.CFrame = targetCFrame
-        SendNotify("Teleported", "To " .. portalName, 2)
-        return true
-    end
-    return false
+
+    if not tweenToCFrame(rootPart, targetCFrame) then return false end
+    SendNotify("Teleported", "To " .. portalName, 2)
+    return true
 end
 
+local teleportToggle = false
+local teleportBusy = false
 local rainbowButtonToggle = false
 
 httprequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
@@ -3535,15 +3521,21 @@ end)
 
 -- Teleport toggle: click once -> Vip Island (PortalB), click again -> Main Island (PortalA)
 NoRainbowUI_Button.MouseButton1Click:Connect(function()
-    if teleportToggle == false then
-        teleportToPortal("PortalB")
-        teleportToggle = true
-        NoRainbowUI_Button.Text = "Main Island"   -- next click goes back to Main
-    else
-        teleportToPortal("PortalA")
-        teleportToggle = false
-        NoRainbowUI_Button.Text = "Go to Vip Island"   -- next click goes to Vip
+    if teleportBusy then return end
+    teleportBusy = true
+
+    local destination = teleportToggle and "PortalA" or "PortalB"
+    local callSucceeded, teleported = pcall(teleportToPortal, destination)
+    teleportBusy = false
+    if not callSucceeded then
+        warn("Portal teleport failed:", teleported)
+        return
     end
+    if not teleported then return end
+
+    teleportToggle = not teleportToggle
+    NoRainbowUI_Button.Text = teleportToggle and "Main Island" or "Go to Vip Island"
+
     -- Keep the red/green LED effect
     if NoRainbowUI_Button.Ticket_Asset then
         local led = NoRainbowUI_Button.Ticket_Asset
