@@ -3679,3 +3679,4 @@ game:GetService("UserInputService").InputBegan:Connect(function(input,gameProces
 end)
 wait(.3)
 SendNotify("Hello", tostring(game.Players.LocalPlayer.Name))
+--
