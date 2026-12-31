@@ -1,0 +1,1201 @@
+--RELOAD GUI
+if pcall(function() return getgenv().GUI_Loaded end) and getgenv().GUI_Loaded then
+	game:GetService("StarterGui"):SetCore("SendNotification", {Title = "Alert:",Text = "GUI Already loaded, Destroy GUI to re-execute",Duration = 10;})
+	return 
+end
+local version = 2
+--VARIABLES
+_G.AntiFlingToggled = false
+local Players = game:GetService("Players")
+local plr = Players.LocalPlayer
+
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Light = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local character = plr.Character or plr.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local hrp = character:WaitForChild("HumanoidRootPart")
+
+local mouse = plr:GetMouse()
+local httprequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
+local ScriptWhitelist = {}
+getgenv().ScriptWhitelist = ScriptWhitelist or {}
+local ForceWhitelist = {}
+getgenv().ForceWhitelist = ForceWhitelist or {}
+local TargetedPlayer = nil
+local FlySpeed = 75
+local SavedCheckpoint = nil
+local FreeEmotesEnabled = false
+
+--FUNCTIONS
+_G.shield = function(id)
+	if not table.find(ForceWhitelist,id) then
+		table.insert(ForceWhitelist, id)
+	end
+end
+
+local function RandomChar()
+	local length = math.random(1,5)
+	local array = {}
+	for i = 1, length do
+		array[i] = string.char(math.random(32, 126))
+	end
+	return table.concat(array)
+end
+
+local function ChangeToggleColor(Button)
+   local led = Button.Ticket_Asset
+	if led.ImageColor3 == Color3.fromRGB(255, 0, 0) then
+		led.ImageColor3 = Color3.fromRGB(0, 255, 0)
+	else
+		led.ImageColor3 = Color3.fromRGB(255, 0, 0)
+	end
+end
+
+local function GetPing()
+	return (game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue())/1000
+end
+
+local function GetPlayer(UserDisplay)
+	if UserDisplay ~= "" then
+        for i,v in pairs(Players:GetPlayers()) do
+            if v.Name:lower():match(UserDisplay) or v.DisplayName:lower():match(UserDisplay) then
+               return v
+            end
+        end
+		return nil
+	else
+		return nil
+    end
+end
+
+local function GetCharacter(Player)
+	if Player.Character then
+		return Player.Character
+	end
+end
+
+local function GetRoot(Player)
+	if GetCharacter(Player):FindFirstChild("HumanoidRootPart") then
+		return GetCharacter(Player).HumanoidRootPart
+	end
+end
+
+local function TeleportTO(posX,posY,posZ,player,method)
+	pcall(function()
+		if method == "safe" then
+			task.spawn(function()
+				for i = 1,30 do
+					task.wait()
+					GetRoot(plr).Velocity = Vector3.new(0,0,0)
+					if player == "pos" then
+						GetRoot(plr).CFrame = CFrame.new(posX,posY,posZ)
+					else
+						GetRoot(plr).CFrame = CFrame.new(GetRoot(player).Position)+Vector3.new(0,2,0)
+					end
+				end
+			end)
+		else
+			GetRoot(plr).Velocity = Vector3.new(0,0,0)
+			if player == "pos" then
+				GetRoot(plr).CFrame = CFrame.new(posX,posY,posZ)
+			else
+				GetRoot(plr).CFrame = CFrame.new(GetRoot(player).Position)+Vector3.new(0,2,0)
+			end
+		end
+	end)
+end
+
+local function PredictionTP(player,method)
+	local root = GetRoot(player)
+	local pos = root.Position
+	local vel = root.Velocity
+	GetRoot(plr).CFrame = CFrame.new((pos.X)+(vel.X)*(GetPing()*3.5),(pos.Y)+(vel.Y)*(GetPing()*2),(pos.Z)+(vel.Z)*(GetPing()*3.5))
+	if method == "safe" then
+		task.wait()
+		GetRoot(plr).CFrame = CFrame.new(pos)
+		task.wait()
+		GetRoot(plr).CFrame = CFrame.new((pos.X)+(vel.X)*(GetPing()*3.5),(pos.Y)+(vel.Y)*(GetPing()*2),(pos.Z)+(vel.Z)*(GetPing()*3.5))
+	end
+end
+
+local function Touch(x,root)
+	pcall(function()
+		x = x:FindFirstAncestorWhichIsA("Part")
+		if x then
+			if firetouchinterest then
+				task.spawn(function()
+					firetouchinterest(x, root, 1)
+					task.wait()
+					firetouchinterest(x, root, 0)
+				end)
+			end
+		end
+	end)
+end
+
+local function PlayAnim(id,time,speed)
+	pcall(function()
+		plr.Character.Animate.Disabled = false
+		local hum = plr.Character.Humanoid
+		local animtrack = hum:GetPlayingAnimationTracks()
+		for i,track in pairs(animtrack) do
+			track:Stop()
+		end
+		plr.Character.Animate.Disabled = true
+		local Anim = Instance.new("Animation")
+		Anim.AnimationId = "rbxassetid://"..id
+		local loadanim = hum:LoadAnimation(Anim)
+		loadanim:Play()
+		loadanim.TimePosition = time
+		loadanim:AdjustSpeed(speed)
+		loadanim.Stopped:Connect(function()
+			plr.Character.Animate.Disabled = false
+			for i, track in pairs (animtrack) do
+        		track:Stop()
+    		end
+		end)
+	end)
+end
+
+local function StopAnim()
+	plr.Character.Animate.Disabled = false
+	local animtrack = plr.Character.Humanoid:GetPlayingAnimationTracks()
+	for i, track in pairs (animtrack) do
+		track:Stop()
+	end
+end
+
+local function SendNotify(title, message, duration)
+	game:GetService("StarterGui"):SetCore("SendNotification", {Title = title,Text = message,Duration = duration;})
+end
+
+httprequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
+
+--LOAD GUI
+task.wait(0.1)
+local SysBroker = Instance.new("ScreenGui")
+local Background = Instance.new("ImageLabel")
+local TitleBarLabel = Instance.new("TextLabel")
+local SectionList = Instance.new("Frame")
+local Home_Section_Button = Instance.new("TextButton")
+local Character_Section_Button = Instance.new("TextButton")
+local Universal_Section_Button = Instance.new("TextButton")
+local Target_Section_Button = Instance.new("TextButton")
+local Animations_Section_Button = Instance.new("TextButton")
+local Scripts_Section_Button = Instance.new("TextButton")
+local Misc_Section_Button = Instance.new("TextButton")
+local ChatAlert_Button = Instance.new("TextButton")
+local CMDBar = Instance.new("TextBox")
+local Home_Section = Instance.new("ScrollingFrame")
+local Profile_Image = Instance.new("ImageLabel")
+local Welcome_Label = Instance.new("TextLabel")
+local Announce_Label = Instance.new("TextLabel")
+local Character_Section = Instance.new("ScrollingFrame")
+local Universal_Section = Instance.new("ScrollingFrame")
+local WalkSpeed_Button = Instance.new("TextButton")
+local WalkSpeed_Input = Instance.new("TextBox")
+local ClearCheckpoint_Button = Instance.new("TextButton")
+local JumpPower_Input = Instance.new("TextBox")
+local JumpPower_Button = Instance.new("TextButton")
+local SaveCheckpoint_Button = Instance.new("TextButton")
+local Respawn_Button = Instance.new("TextButton")
+local FlySpeed_Button = Instance.new("TextButton")
+local FaceFk_Button = Instance.new("TextButton")
+local ClearChatLogs_Button = Instance.new("TextButton")
+local rejoinVoice_Button = Instance.new("TextButton")
+local ResetLighting_Button = Instance.new("TextButton")
+local FlySpeed_Input = Instance.new("TextBox")
+local Fly_Button = Instance.new("TextButton")
+local Target_Section = Instance.new("ScrollingFrame")
+local TargetImage = Instance.new("ImageLabel")
+local ClickTargetTool_Button = Instance.new("ImageButton")
+local TargetName_Input = Instance.new("TextBox")
+local UserIDTargetLabel = Instance.new("TextLabel")
+local ViewTarget_Button = Instance.new("TextButton")
+local FocusTarget_Button = Instance.new("TextButton")
+local BenxTarget_Button = Instance.new("TextButton")
+local WhitelistTarget_Button = Instance.new("TextButton")
+local TeleportTarget_Button = Instance.new("TextButton")
+local AnimPlayTarget_Button = Instance.new("TextButton")
+local StopAnimsTarget_Button = Instance.new("TextButton")
+local HeadsitTarget_Button = Instance.new("TextButton")
+local StandTarget_Button = Instance.new("TextButton")
+local BackpackTarget_Button = Instance.new("TextButton")
+local DoggyTarget_Button = Instance.new("TextButton")
+local DragTarget_Button = Instance.new("TextButton")
+local Animations_Section = Instance.new("ScrollingFrame")
+local VampireAnim_Button = Instance.new("TextButton")
+local HeroAnim_Button = Instance.new("TextButton")
+local ZombieClassicAnim_Button = Instance.new("TextButton")
+local MageAnim_Button = Instance.new("TextButton")
+local GhostAnim_Button = Instance.new("TextButton")
+local ElderAnim_Button = Instance.new("TextButton")
+local LevitationAnim_Button = Instance.new("TextButton")
+local AstronautAnim_Button = Instance.new("TextButton")
+local NinjaAnim_Button = Instance.new("TextButton")
+local WerewolfAnim_Button = Instance.new("TextButton")
+local CartoonAnim_Button = Instance.new("TextButton")
+local PirateAnim_Button = Instance.new("TextButton")
+local SneakyAnim_Button = Instance.new("TextButton")
+local ToyAnim_Button = Instance.new("TextButton")
+local KnightAnim_Button = Instance.new("TextButton")
+local RobotAnim_Button = Instance.new("TextButton")
+local BoldAnim_Button = Instance.new("TextButton")
+local NoBoundariesAnim_Button = Instance.new("TextButton")
+local ConfidentAnim_Button = Instance.new("TextButton")
+local PopstarAnim_Button = Instance.new("TextButton")
+local PrincessAnim_Button = Instance.new("TextButton")
+local CowboyAnim_Button = Instance.new("TextButton")
+local PatrolAnim_Button = Instance.new("TextButton")
+local ZombieFEAnim_Button = Instance.new("TextButton")
+local Misc_Section = Instance.new("ScrollingFrame")
+local AntiFling_Button = Instance.new("TextButton")
+local AntiChatSpy_Button = Instance.new("TextButton")
+local AntiAFK_Button = Instance.new("TextButton")
+local Shaders_Button = Instance.new("TextButton")
+local Day_Button = Instance.new("TextButton")
+local DestroyUI_Button = Instance.new("TextButton")
+local Rejoin_Button = Instance.new("TextButton")
+local NoRainbowUI_Button = Instance.new("TextButton")
+local Mois7Hub_Button = Instance.new("TextButton")
+local NamelessAdmin_Button = Instance.new("TextButton")
+local InfYield_Button = Instance.new("TextButton")
+local SpinGui_Button = Instance.new("TextButton")
+local CopyInvite_Button = Instance.new("TextButton")
+local kittyHub_Button = Instance.new("TextButton")
+local AMG_Button = Instance.new("TextButton")
+local FreeEmotes_Button = Instance.new("TextButton")
+local ChatBox_Input = Instance.new("TextBox")
+local Scripts_Section = Instance.new("ScrollingFrame")
+local Scripts_Label = Instance.new("TextLabel")
+local Crown = Instance.new("ImageLabel")
+local Crown_2 = Instance.new("ImageLabel")
+local Assets = Instance.new("Folder")
+local Ticket_Asset = Instance.new("ImageButton")
+local Click_Asset = Instance.new("ImageButton")
+local Velocity_Asset = Instance.new("BodyAngularVelocity")
+local Fly_Pad = Instance.new("ImageButton")
+local UIGradient = Instance.new("UIGradient")
+local FlyAButton = Instance.new("TextButton")
+local FlyDButton = Instance.new("TextButton")
+local FlyWButton = Instance.new("TextButton")
+local FlySButton = Instance.new("TextButton")
+local FlyEButton = Instance.new("TextButton")
+local FlyQButton = Instance.new("TextButton")
+local OpenClose = Instance.new("ImageButton")
+local UICornerOC = Instance.new("UICorner")
+
+local function randomString()
+	local length = math.random(10,20)
+	local array = {}
+	for i = 1, length do
+		array[i] = string.char(math.random(32, 126))
+	end
+	return table.concat(array)
+end
+
+local function CreateToggle(Button)
+	local NewToggle = Ticket_Asset:Clone()
+	NewToggle.Parent = Button
+end
+
+local function CreateClicker(Button)
+	local NewClicker = Click_Asset:Clone()
+	NewClicker.Parent = Button
+end
+wait(0.1)
+SysBroker.Name = tostring(randomString())
+local parentGui = nil
+
+pcall(function()
+	parentGui = game.CoreGui
+end)
+
+if not parentGui then
+	parentGui = plr:WaitForChild("PlayerGui")
+end
+
+SysBroker.Parent = parentGui
+SysBroker.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+SysBroker.ResetOnSpawn = false
+SysBroker.IgnoreGuiInset = true
+wait(0.2)
+Background.Name = "Background"
+Background.Parent = SysBroker
+Background.AnchorPoint = Vector2.new(0.5, 0.5)
+Background.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+Background.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Background.Position = UDim2.new(0.5, 0, 0.5, 0)
+Background.Size = UDim2.new(0, 500, 0, 350)
+Background.ZIndex = 9
+Background.Image = "rbxassetid://159991693"
+Background.ImageColor3 = Color3.fromRGB(45, 45, 45)
+Background.ImageTransparency = 0.600
+Background.ScaleType = Enum.ScaleType.Tile
+Background.SliceCenter = Rect.new(0, 256, 0, 256)
+Background.TileSize = UDim2.new(0, 30, 0, 30)
+Background.Active = true
+Background.Draggable = true
+wait(0.2)
+pcall(function()
+	getgenv().GUI_Loaded = true
+end)
+wait(0.1)
+TitleBarLabel.Name = "TitleBarLabel"
+TitleBarLabel.Parent = Background
+TitleBarLabel.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+TitleBarLabel.BackgroundTransparency = 0.250
+TitleBarLabel.BorderColor3 = Color3.fromRGB(20, 20, 20)
+TitleBarLabel.BorderSizePixel = 0
+TitleBarLabel.Size = UDim2.new(1, 0, 0, 30)
+TitleBarLabel.Font = Enum.Font.Unknown
+TitleBarLabel.Text = "			      Remake By C63"
+TitleBarLabel.TextColor3 = Color3.fromRGB(204, 2, 2)
+TitleBarLabel.TextScaled = true
+TitleBarLabel.TextSize = 14.000
+TitleBarLabel.TextWrapped = true
+TitleBarLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+SectionList.Name = "SectionList"
+SectionList.Parent = Background
+SectionList.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+SectionList.BackgroundTransparency = 0.500
+SectionList.BorderColor3 = Color3.fromRGB(20, 20, 20)
+SectionList.BorderSizePixel = 0
+SectionList.Position = UDim2.new(0, 0, 0, 30)
+SectionList.Size = UDim2.new(0, 105, 0, 320)
+
+Home_Section_Button.Name = "Home_Section_Button"
+Home_Section_Button.Parent = SectionList
+Home_Section_Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+Home_Section_Button.BackgroundTransparency = 0.500
+Home_Section_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Home_Section_Button.BorderSizePixel = 0
+Home_Section_Button.Position = UDim2.new(0, 0, 0, 25)
+Home_Section_Button.Size = UDim2.new(0, 105, 0, 30)
+Home_Section_Button.Font = Enum.Font.Oswald
+Home_Section_Button.Text = "Home"
+Home_Section_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+Home_Section_Button.TextScaled = true
+Home_Section_Button.TextSize = 14.000
+Home_Section_Button.TextWrapped = true
+
+Character_Section_Button.Name = "Character_Section_Button"
+Character_Section_Button.Parent = SectionList
+Character_Section_Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+Character_Section_Button.BackgroundTransparency = 0.500
+Character_Section_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Character_Section_Button.BorderSizePixel = 0
+Character_Section_Button.Position = UDim2.new(0, 0, 0, 105)
+Character_Section_Button.Size = UDim2.new(0, 105, 0, 30)
+Character_Section_Button.Font = Enum.Font.Oswald
+Character_Section_Button.Text = "Character"
+Character_Section_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+Character_Section_Button.TextScaled = true
+Character_Section_Button.TextSize = 14.000
+Character_Section_Button.TextWrapped = true
+
+Universal_Section_Button.Name = "Universal_Section_Button"
+Universal_Section_Button.Parent = SectionList
+Universal_Section_Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+Universal_Section_Button.BackgroundTransparency = 0.500
+Universal_Section_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Universal_Section_Button.BorderSizePixel = 0
+Universal_Section_Button.Position = UDim2.new(0, 0, 0, 65)
+Universal_Section_Button.Size = UDim2.new(0, 105, 0, 30)
+Universal_Section_Button.Font = Enum.Font.Oswald
+Universal_Section_Button.Text = "Universal"
+Universal_Section_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+Universal_Section_Button.TextScaled = true
+Universal_Section_Button.TextSize = 14.000
+Universal_Section_Button.TextWrapped = true
+
+Target_Section_Button.Name = "Target_Section_Button"
+Target_Section_Button.Parent = SectionList
+Target_Section_Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+Target_Section_Button.BackgroundTransparency = 0.500
+Target_Section_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Target_Section_Button.BorderSizePixel = 0
+Target_Section_Button.Position = UDim2.new(0, 0, 0, 145)
+Target_Section_Button.Size = UDim2.new(0, 105, 0, 30)
+Target_Section_Button.Font = Enum.Font.Oswald
+Target_Section_Button.Text = "Target"
+Target_Section_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+Target_Section_Button.TextScaled = true
+Target_Section_Button.TextSize = 14.000
+Target_Section_Button.TextWrapped = true
+
+Animations_Section_Button.Name = "Animations_Section_Button"
+Animations_Section_Button.Parent = SectionList
+Animations_Section_Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+Animations_Section_Button.BackgroundTransparency = 0.500
+Animations_Section_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Animations_Section_Button.BorderSizePixel = 0
+Animations_Section_Button.Position = UDim2.new(0, 0, 0, 185)
+Animations_Section_Button.Size = UDim2.new(0, 105, 0, 30)
+Animations_Section_Button.Font = Enum.Font.Oswald
+Animations_Section_Button.Text = "Animations"
+Animations_Section_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+Animations_Section_Button.TextScaled = true
+Animations_Section_Button.TextSize = 14.000
+Animations_Section_Button.TextWrapped = true
+
+Scripts_Section_Button.Name = "Scripts_Section_Button"
+Scripts_Section_Button.Parent = SectionList
+Scripts_Section_Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+Scripts_Section_Button.BackgroundTransparency = 0.500
+Scripts_Section_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Scripts_Section_Button.BorderSizePixel = 0
+Scripts_Section_Button.Position = UDim2.new(0, 0, 0, 265)
+Scripts_Section_Button.Size = UDim2.new(0, 105, 0, 30)
+Scripts_Section_Button.Font = Enum.Font.Oswald
+Scripts_Section_Button.Text = "Scripts"
+Scripts_Section_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+Scripts_Section_Button.TextScaled = true
+Scripts_Section_Button.TextSize = 14.000
+Scripts_Section_Button.TextWrapped = true
+
+Misc_Section_Button.Name = "Misc_Section_Button"
+Misc_Section_Button.Parent = SectionList
+Misc_Section_Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+Misc_Section_Button.BackgroundTransparency = 0.500
+Misc_Section_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Misc_Section_Button.BorderSizePixel = 0
+Misc_Section_Button.Position = UDim2.new(0, 0, 0, 225)
+Misc_Section_Button.Size = UDim2.new(0, 105, 0, 30)
+Misc_Section_Button.Font = Enum.Font.Oswald
+Misc_Section_Button.Text = "Misc"
+Misc_Section_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+Misc_Section_Button.TextScaled = true
+Misc_Section_Button.TextSize = 14.000
+Misc_Section_Button.TextWrapped = true
+
+-- ========== SAFE ENHANCED HOME SECTION ==========
+Home_Section.Name = "Home_Section"
+Home_Section.Parent = Background
+Home_Section.Active = true
+Home_Section.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Home_Section.BackgroundTransparency = 0.2
+Home_Section.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Home_Section.BorderSizePixel = 0
+Home_Section.Position = UDim2.new(0, 105, 0, 30)
+Home_Section.Size = UDim2.new(0, 395, 0, 320)
+Home_Section.CanvasSize = UDim2.new(0, 0, 0, 0)
+Home_Section.ScrollBarThickness = 5
+
+local ProfileFrame = Instance.new("Frame")
+ProfileFrame.Parent = Home_Section
+ProfileFrame.BackgroundTransparency = 1
+ProfileFrame.Position = UDim2.new(0, 20, 0, 10)
+ProfileFrame.Size = UDim2.new(0, 90, 0, 90)
+
+local ProfileGlow = Instance.new("ImageLabel")
+ProfileGlow.Parent = ProfileFrame
+ProfileGlow.BackgroundTransparency = 1
+ProfileGlow.Size = UDim2.new(1, 10, 1, 10)
+ProfileGlow.Position = UDim2.new(0, -5, 0, -5)
+ProfileGlow.Image = "rbxassetid://5028857070"
+ProfileGlow.ImageColor3 = Color3.fromRGB(204, 2, 2)
+ProfileGlow.ImageTransparency = 0.5
+
+local Profile_Image = Instance.new("ImageLabel")
+Profile_Image.Parent = ProfileFrame
+Profile_Image.BackgroundColor3 = Color3.fromRGB(20,20,20)
+Profile_Image.BorderSizePixel = 0
+Profile_Image.Size = UDim2.new(1, 0, 1, 0)
+Profile_Image.Image = Players:GetUserThumbnailAsync(plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
+local profileCorner = Instance.new("UICorner")
+profileCorner.CornerRadius = UDim.new(1, 0)
+profileCorner.Parent = Profile_Image
+
+local Welcome_Label = Instance.new("TextLabel")
+Welcome_Label.Parent = Home_Section
+Welcome_Label.BackgroundTransparency = 1
+Welcome_Label.Position = UDim2.new(0, 125, 0, 15)
+Welcome_Label.Size = UDim2.new(0, 240, 0, 30)
+Welcome_Label.Font = Enum.Font.GothamBold
+Welcome_Label.TextColor3 = Color3.fromRGB(255, 255, 255)
+Welcome_Label.TextSize = 22
+Welcome_Label.TextXAlignment = Enum.TextXAlignment.Left
+Welcome_Label.Text = "Welcome, " .. plr.Name
+
+local hour = tonumber(os.date("%H"))
+local greeting = "Have a great day!"
+if hour then
+    if hour < 12 then greeting = "Good morning!"
+    elseif hour < 18 then greeting = "Good afternoon!"
+    else greeting = "Good evening!" end
+end
+local GreetingSub = Instance.new("TextLabel")
+GreetingSub.Parent = Home_Section
+GreetingSub.BackgroundTransparency = 1
+GreetingSub.Position = UDim2.new(0, 125, 0, 45)
+GreetingSub.Size = UDim2.new(0, 240, 0, 20)
+GreetingSub.Font = Enum.Font.SourceSans
+GreetingSub.TextColor3 = Color3.fromRGB(200, 200, 200)
+GreetingSub.TextSize = 14
+GreetingSub.TextXAlignment = Enum.TextXAlignment.Left
+GreetingSub.Text = greeting
+
+local Announce_Label = Instance.new("TextLabel")
+Announce_Label.Parent = Home_Section
+Announce_Label.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Announce_Label.BackgroundTransparency = 0.3
+Announce_Label.BorderColor3 = Color3.fromRGB(45,45,45)
+Announce_Label.Position = UDim2.new(0, 15, 0, 115)
+Announce_Label.Size = UDim2.new(0, 365, 0, 40)
+Announce_Label.Font = Enum.Font.SourceSans
+Announce_Label.TextColor3 = Color3.fromRGB(255, 255, 255)
+Announce_Label.TextSize = 14
+Announce_Label.Text = "✨ Tip: Press B to hide/show the GUI!"
+local announceCorner = Instance.new("UICorner")
+announceCorner.CornerRadius = UDim.new(0, 8)
+announceCorner.Parent = Announce_Label
+
+local StatsPanel = Instance.new("Frame")
+StatsPanel.Parent = Home_Section
+StatsPanel.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+StatsPanel.BackgroundTransparency = 0.4
+StatsPanel.BorderColor3 = Color3.fromRGB(204,2,2)
+StatsPanel.BorderSizePixel = 1
+StatsPanel.Position = UDim2.new(0, 15, 0, 175)
+StatsPanel.Size = UDim2.new(0, 365, 0, 60)
+local statsCorner = Instance.new("UICorner")
+statsCorner.CornerRadius = UDim.new(0, 6)
+statsCorner.Parent = StatsPanel
+
+local PingStat = Instance.new("TextLabel")
+PingStat.Parent = StatsPanel
+PingStat.BackgroundTransparency = 1
+PingStat.Position = UDim2.new(0, 10, 0, 5)
+PingStat.Size = UDim2.new(0, 110, 0, 20)
+PingStat.Font = Enum.Font.Gotham
+PingStat.TextColor3 = Color3.fromRGB(200,200,200)
+PingStat.TextSize = 14
+PingStat.Text = "📶 Ping: --ms"
+
+local PlayersStat = Instance.new("TextLabel")
+PlayersStat.Parent = StatsPanel
+PlayersStat.BackgroundTransparency = 1
+PlayersStat.Position = UDim2.new(0, 130, 0, 5)
+PlayersStat.Size = UDim2.new(0, 110, 0, 20)
+PlayersStat.Font = Enum.Font.Gotham
+PlayersStat.TextColor3 = Color3.fromRGB(200,200,200)
+PlayersStat.TextSize = 14
+PlayersStat.Text = "👥 Players: --"
+
+local FPSStat = Instance.new("TextLabel")
+FPSStat.Parent = StatsPanel
+FPSStat.BackgroundTransparency = 1
+FPSStat.Position = UDim2.new(0, 250, 0, 5)
+FPSStat.Size = UDim2.new(0, 110, 0, 20)
+FPSStat.Font = Enum.Font.Gotham
+FPSStat.TextColor3 = Color3.fromRGB(200,200,200)
+FPSStat.TextSize = 14
+FPSStat.Text = "⚡ FPS: --"
+
+local TimeStat = Instance.new("TextLabel")
+TimeStat.Parent = StatsPanel
+TimeStat.BackgroundTransparency = 1
+TimeStat.Position = UDim2.new(0, 10, 0, 30)
+TimeStat.Size = UDim2.new(0, 345, 0, 20)
+TimeStat.Font = Enum.Font.Gotham
+TimeStat.TextColor3 = Color3.fromRGB(200,200,200)
+TimeStat.TextSize = 14
+TimeStat.Text = "🕒 " .. os.date("%I:%M %p")
+
+local QuickRespawn = Instance.new("TextButton")
+QuickRespawn.Parent = Home_Section
+QuickRespawn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+QuickRespawn.Text = "💀 Respawn"
+QuickRespawn.TextColor3 = Color3.fromRGB(255,255,255)
+QuickRespawn.Size = UDim2.new(0, 170, 0, 35)
+QuickRespawn.Position = UDim2.new(0, 15, 0, 255)
+QuickRespawn.Font = Enum.Font.GothamBold
+QuickRespawn.TextScaled = true
+local respawnCorner = Instance.new("UICorner")
+respawnCorner.CornerRadius = UDim.new(0, 6)
+respawnCorner.Parent = QuickRespawn
+
+local QuickRejoin = Instance.new("TextButton")
+QuickRejoin.Parent = Home_Section
+QuickRejoin.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+QuickRejoin.Text = "🔄 Rejoin"
+QuickRejoin.TextColor3 = Color3.fromRGB(255,255,255)
+QuickRejoin.Size = UDim2.new(0, 170, 0, 35)
+QuickRejoin.Position = UDim2.new(0, 210, 0, 255)
+QuickRejoin.Font = Enum.Font.GothamBold
+QuickRejoin.TextScaled = true
+local rejoinCorner = Instance.new("UICorner")
+rejoinCorner.CornerRadius = UDim.new(0, 6)
+rejoinCorner.Parent = QuickRejoin
+
+QuickRespawn.MouseButton1Click:Connect(function()
+    if plr.Character and plr.Character:FindFirstChildWhichIsA("Humanoid") then
+        plr.Character.Humanoid.Health = 0
+        SendNotify("System", "Respawning...", 2)
+    end
+end)
+
+QuickRejoin.MouseButton1Click:Connect(function()
+    game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, plr)
+end)
+
+local lastFPS = 0
+local fpsCounter = 0
+local lastTime = tick()
+RunService.RenderStepped:Connect(function()
+    local now = tick()
+    fpsCounter = fpsCounter + 1
+    if now - lastTime >= 1 then
+        lastFPS = fpsCounter
+        fpsCounter = 0
+        lastTime = now
+    end
+    local ping = math.floor(GetPing() * 1000)
+    PingStat.Text = "📶 Ping: " .. ping .. "ms"
+    PlayersStat.Text = "👥 Players: " .. #Players:GetPlayers()
+    FPSStat.Text = "⚡ FPS: " .. lastFPS
+    TimeStat.Text = "🕒 " .. os.date("%I:%M %p")
+end)
+
+task.spawn(function()
+    while true do
+        for i = 0, 1, 0.05 do
+            ProfileGlow.ImageTransparency = 0.3 + math.sin(i * math.pi) * 0.3
+            task.wait(0.05)
+        end
+    end
+end)
+
+-- ========== OTHER SECTIONS ==========
+Character_Section.Name = "Character_Section"
+Character_Section.Parent = Background
+Character_Section.Active = true
+Character_Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Character_Section.BackgroundTransparency = 1.000
+Character_Section.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Character_Section.BorderSizePixel = 0
+Character_Section.Position = UDim2.new(0, 105, 0, 30)
+Character_Section.Size = UDim2.new(0, 395, 0, 320)
+Character_Section.Visible = false
+Character_Section.CanvasSize = UDim2.new(0, 0, 1, 0)
+Character_Section.ScrollBarThickness = 5
+
+Universal_Section.Name = "Universal_Section"
+Universal_Section.Parent = Background
+Universal_Section.Active = true
+Universal_Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Universal_Section.BackgroundTransparency = 1.000
+Universal_Section.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Universal_Section.BorderSizePixel = 0
+Universal_Section.Position = UDim2.new(0, 105, 0, 30)
+Universal_Section.Size = UDim2.new(0, 395, 0, 320)
+Universal_Section.Visible = false
+Universal_Section.CanvasSize = UDim2.new(0, 0, 1, 0)
+Universal_Section.ScrollBarThickness = 5
+
+-- Character buttons
+local function makeBtn(parent, name, text, x, y)
+    local b = Instance.new("TextButton")
+    b.Name = name
+    b.Parent = parent
+    b.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    b.BackgroundTransparency = 0.500
+    b.BorderColor3 = Color3.fromRGB(20, 20, 20)
+    b.BorderSizePixel = 0
+    b.Position = UDim2.new(0, x, 0, y)
+    b.Size = UDim2.new(0, 150, 0, 30)
+    b.Font = Enum.Font.Oswald
+    b.Text = text
+    b.TextColor3 = Color3.fromRGB(255, 255, 255)
+    b.TextScaled = true
+    b.TextSize = 14.000
+    b.TextWrapped = true
+    return b
+end
+
+local function makeInput(parent, name, placeholder, x, y)
+    local t = Instance.new("TextBox")
+    t.Name = name
+    t.Parent = parent
+    t.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    t.BackgroundTransparency = 0.300
+    t.BorderColor3 = Color3.fromRGB(45, 45, 45)
+    t.Position = UDim2.new(0, x, 0, y)
+    t.Size = UDim2.new(0, 175, 0, 30)
+    t.Font = Enum.Font.Gotham
+    t.PlaceholderColor3 = Color3.fromRGB(20, 20, 20)
+    t.PlaceholderText = placeholder
+    t.Text = ""
+    t.TextColor3 = Color3.fromRGB(255, 255, 255)
+    t.TextSize = 14.000
+    t.TextWrapped = true
+    return t
+end
+
+WalkSpeed_Button = makeBtn(Character_Section, "WalkSpeed_Button", "Walk Speed", 25, 25)
+WalkSpeed_Input = makeInput(Character_Section, "WalkSpeed_Input", "Number [1-99999]", 210, 25)
+ClearCheckpoint_Button = makeBtn(Character_Section, "ClearCheckpoint_Button", "Clear checkpoint", 210, 225)
+JumpPower_Input = makeInput(Character_Section, "JumpPower_Input", "Number [1-99999]", 210, 75)
+JumpPower_Button = makeBtn(Character_Section, "JumpPower_Button", "Jump power", 25, 75)
+SaveCheckpoint_Button = makeBtn(Character_Section, "SaveCheckpoint_Button", "Save checkpoint", 210, 175)
+Respawn_Button = makeBtn(Character_Section, "Respawn_Button", "Respawn", 25, 225)
+FlySpeed_Button = makeBtn(Character_Section, "FlySpeed_Button", "Fly speed", 25, 125)
+FlySpeed_Input = makeInput(Character_Section, "FlySpeed_Input", "Number [1-99999]", 210, 125)
+Fly_Button = makeBtn(Character_Section, "Fly_Button", "Fly", 25, 175)
+
+FaceFk_Button = makeBtn(Universal_Section, "FaceFk_Button", "raketa (Z)", 25, 25)
+ClearChatLogs_Button = makeBtn(Universal_Section, "ClearChatLogs_Button", "Clear Chat Messages", 210, 25)
+rejoinVoice_Button = makeBtn(Universal_Section, "rejoinVoice_Button", "Rejoin Voice", 25, 75)
+ResetLighting_Button = makeBtn(Universal_Section, "ResetLighting_Button", "Reset Lighting", 210, 75)
+
+-- Target section
+Target_Section.Name = "Target_Section"
+Target_Section.Parent = Background
+Target_Section.Active = true
+Target_Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Target_Section.BackgroundTransparency = 1.000
+Target_Section.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Target_Section.BorderSizePixel = 0
+Target_Section.Position = UDim2.new(0, 105, 0, 30)
+Target_Section.Size = UDim2.new(0, 395, 0, 320)
+Target_Section.Visible = false
+Target_Section.CanvasSize = UDim2.new(0, 0, 1.25, 0)
+Target_Section.ScrollBarThickness = 5
+
+TargetImage = Instance.new("ImageLabel")
+TargetImage.Name = "TargetImage"
+TargetImage.Parent = Target_Section
+TargetImage.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+TargetImage.BorderColor3 = Color3.fromRGB(45, 45, 45)
+TargetImage.Position = UDim2.new(0, 25, 0, 25)
+TargetImage.Size = UDim2.new(0, 100, 0, 100)
+TargetImage.Image = "rbxassetid://10818605405"
+
+TargetName_Input = makeInput(Target_Section, "TargetName_Input", "@target...", 150, 30)
+TargetName_Input.Size = UDim2.new(0, 175, 0, 30)
+
+ClickTargetTool_Button = Instance.new("ImageButton")
+ClickTargetTool_Button.Name = "ClickTargetTool_Button"
+ClickTargetTool_Button.Parent = TargetName_Input
+ClickTargetTool_Button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+ClickTargetTool_Button.BackgroundTransparency = 1.000
+ClickTargetTool_Button.BorderColor3 = Color3.fromRGB(20, 20, 20)
+ClickTargetTool_Button.BorderSizePixel = 0
+ClickTargetTool_Button.Position = UDim2.new(0, 180, 0, 0)
+ClickTargetTool_Button.Size = UDim2.new(0, 30, 0, 30)
+ClickTargetTool_Button.Image = "rbxassetid://2716591855"
+
+UserIDTargetLabel = Instance.new("TextLabel")
+UserIDTargetLabel.Name = "UserIDTargetLabel"
+UserIDTargetLabel.Parent = Target_Section
+UserIDTargetLabel.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+UserIDTargetLabel.BackgroundTransparency = 1.000
+UserIDTargetLabel.BorderColor3 = Color3.fromRGB(20, 20, 20)
+UserIDTargetLabel.BorderSizePixel = 0
+UserIDTargetLabel.Position = UDim2.new(0, 150, 0, 70)
+UserIDTargetLabel.Size = UDim2.new(0, 300, 0, 75)
+UserIDTargetLabel.Font = Enum.Font.Oswald
+UserIDTargetLabel.Text = "UserID: \nDisplay: \nJoined: "
+UserIDTargetLabel.TextColor3 = Color3.fromRGB(45, 45, 45)
+UserIDTargetLabel.TextSize = 18.000
+UserIDTargetLabel.TextWrapped = true
+UserIDTargetLabel.TextXAlignment = Enum.TextXAlignment.Left
+UserIDTargetLabel.TextYAlignment = Enum.TextYAlignment.Top
+
+ViewTarget_Button = makeBtn(Target_Section, "ViewTarget_Button", "View", 210, 150)
+FocusTarget_Button = makeBtn(Target_Section, "FocusTarget_Button", "Focus", 25, 200)
+BenxTarget_Button = makeBtn(Target_Section, "BenxTarget_Button", "Bang", 210, 200)
+WhitelistTarget_Button = makeBtn(Target_Section, "WhitelistTarget_Button", "Whitelist", 210, 400)
+TeleportTarget_Button = makeBtn(Target_Section, "TeleportTarget_Button", "Teleport", 210, 350)
+AnimPlayTarget_Button = makeBtn(Target_Section, "AnimPlayTarget_Button", "Copy Animation", 25, 150)
+StopAnimsTarget_Button = makeBtn(Target_Section, "StopAnimsTarget_Button", "Stop Animation", 25, 400)
+HeadsitTarget_Button = makeBtn(Target_Section, "HeadsitTarget_Button", "Headsit", 210, 250)
+StandTarget_Button = makeBtn(Target_Section, "StandTarget_Button", "Stand", 25, 250)
+BackpackTarget_Button = makeBtn(Target_Section, "BackpackTarget_Button", "Backpack", 210, 300)
+DoggyTarget_Button = makeBtn(Target_Section, "DoggyTarget_Button", "Doggy", 25, 300)
+DragTarget_Button = makeBtn(Target_Section, "DragTarget_Button", "Drag", 25, 350)
+
+-- Animations section
+Animations_Section.Name = "Animations_Section"
+Animations_Section.Parent = Background
+Animations_Section.Active = true
+Animations_Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Animations_Section.BackgroundTransparency = 1.000
+Animations_Section.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Animations_Section.BorderSizePixel = 0
+Animations_Section.Position = UDim2.new(0, 105, 0, 30)
+Animations_Section.Size = UDim2.new(0, 395, 0, 320)
+Animations_Section.Visible = false
+Animations_Section.CanvasSize = UDim2.new(0, 0, 1.6, 0)
+Animations_Section.ScrollBarThickness = 5
+
+local animNames = {"Vampire","Hero","ZombieClassic","Mage","Ghost","Elder","Levitation","Astronaut","Ninja","Werewolf","Cartoon","Pirate","Sneaky","Toy","Knight","Confident","Popstar","Princess","Cowboy","Patrol","ZombieFE","Robot"}
+local animDisplays = {"Vampire","Hero","Zombie Classic","Mage","Ghost","Elder","Levitation","Astronaut","Ninja","Werewolf","Cartoon","Pirate","Sneaky","Toy","Knight","Confident","Popstar","Princess","Cowboy","Patrol","FE Zombie","Robot"}
+local animButtons = {}
+for i = 1, #animNames do
+    local idx = i - 1
+    local col = idx % 2
+    local row = math.floor(idx / 2)
+    local b = makeBtn(Animations_Section, animNames[i].."Anim_Button", animDisplays[i], 25 + col*185, 25 + row*50)
+    animButtons[animNames[i].."Anim_Button"] = b
+end
+
+-- Misc section
+Misc_Section.Name = "Misc_Section"
+Misc_Section.Parent = Background
+Misc_Section.Active = true
+Misc_Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Misc_Section.BackgroundTransparency = 1.000
+Misc_Section.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Misc_Section.BorderSizePixel = 0
+Misc_Section.Position = UDim2.new(0, 105, 0, 30)
+Misc_Section.Size = UDim2.new(0, 395, 0, 320)
+Misc_Section.Visible = false
+Misc_Section.CanvasSize = UDim2.new(0, 0, 1.1, 0)
+Misc_Section.ScrollBarThickness = 5
+
+AntiFling_Button = makeBtn(Misc_Section, "AntiFling_Button", "Anti fling", 25, 25)
+AntiAFK_Button = makeBtn(Misc_Section, "AntiAFK_Button", "Anti AFK", 25, 75)
+AntiChatSpy_Button = makeBtn(Misc_Section, "AntiChatSpy_Button", "Anti chat spy", 210, 25)
+Shaders_Button = makeBtn(Misc_Section, "Shaders_Button", "Shaders", 210, 75)
+Day_Button = makeBtn(Misc_Section, "Day_Button", "Day", 25, 125)
+DestroyUI_Button = makeBtn(Misc_Section, "DestroyUI_Button", "Destroy GUI", 210, 125)
+AMG_Button = makeBtn(Misc_Section, "AMG_Button", "AMG", 25, 175)
+Rejoin_Button = makeBtn(Misc_Section, "Rejoin_Button", "Rejoin", 25, 225)
+NoRainbowUI_Button = makeBtn(Misc_Section, "NoRainbowUI_Button", "Go to Vip Island", 25, 275)
+FreeEmotes_Button = makeBtn(Misc_Section, "FreeEmotes_Button", "Free emotes", 210, 175)
+CopyInvite_Button = makeBtn(Misc_Section, "CopyInvite_Button", "Copy Discord Invite", 210, 225)
+
+ChatBox_Input = Instance.new("TextBox")
+ChatBox_Input.Name = "ChatBox_Input"
+ChatBox_Input.Parent = Misc_Section
+ChatBox_Input.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+ChatBox_Input.BorderColor3 = Color3.fromRGB(45, 45, 45)
+ChatBox_Input.Position = UDim2.new(0, 25, 0, 360)
+ChatBox_Input.Size = UDim2.new(0, 335, 0, 50)
+ChatBox_Input.Font = Enum.Font.Oswald
+ChatBox_Input.PlaceholderText = "Chat bypass [You won't get banned for your messages]"
+ChatBox_Input.Text = ""
+ChatBox_Input.TextColor3 = Color3.fromRGB(45, 45, 45)
+ChatBox_Input.TextSize = 14.000
+ChatBox_Input.TextWrapped = true
+ChatBox_Input.TextXAlignment = Enum.TextXAlignment.Left
+ChatBox_Input.TextYAlignment = Enum.TextYAlignment.Top
+
+-- Scripts section
+Scripts_Section.Name = "Scripts_Section"
+Scripts_Section.Parent = Background
+Scripts_Section.Active = true
+Scripts_Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Scripts_Section.BackgroundTransparency = 1.000
+Scripts_Section.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Scripts_Section.BorderSizePixel = 0
+Scripts_Section.Position = UDim2.new(0, 105, 0, 30)
+Scripts_Section.Size = UDim2.new(0, 395, 0, 320)
+Scripts_Section.Visible = false
+Scripts_Section.CanvasSize = UDim2.new(0, 0, 0.8, 0)
+Scripts_Section.ScrollBarThickness = 5
+
+SpinGui_Button = makeBtn(Scripts_Section, "SpinGui_Button", "SpinGui", 25, 25)
+InfYield_Button = makeBtn(Scripts_Section, "InfYield_Button", "Infinite Yield", 210, 25)
+Mois7Hub_Button = makeBtn(Scripts_Section, "Mois7Hub_Button", "Mois7Hub", 25, 75)
+NamelessAdmin_Button = makeBtn(Scripts_Section, "NamelessAdmin_Button", "Nameless Admin", 210, 75)
+local orca_Button = makeBtn(Scripts_Section, "orca_Button", "Mutagen", 25, 125)
+kittyHub_Button = makeBtn(Scripts_Section, "kittyHub_Button", "Kitty Hub", 210, 125)
+
+orca_Button.MouseButton1Click:Connect(function()
+	loadstring(game:HttpGet("https://raw.githubusercontent.com/kingdos227/-/refs/heads/main/ut.lua"))()
+end)
+
+kittyHub_Button.MouseButton1Click:Connect(function()
+	loadstring(game:HttpGet('https://whimper.xyz/kitty'))()
+end)
+
+-- Crowns
+Crown.Name = "Crown"
+Crown.Parent = Background
+Crown.AnchorPoint = Vector2.new(0.300000012, 0.800000012)
+Crown.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Crown.BackgroundTransparency = 1.000
+Crown.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Crown.BorderSizePixel = 0
+Crown.Position = UDim2.new(0, 483, 0, 13)
+Crown.Rotation = 0
+Crown.Size = UDim2.new(0, 75, 0, 75)
+Crown.Image = "rbxassetid://12298407748"
+Crown.ImageColor3 = Color3.fromRGB(255, 255, 255)
+
+Crown_2.Name = "Crown_2"
+Crown_2.Parent = Background
+Crown_2.AnchorPoint = Vector2.new(0.300000012, 0.800000012)
+Crown_2.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Crown_2.BackgroundTransparency = 1.000
+Crown_2.BorderColor3 = Color3.fromRGB(20, 20, 20)
+Crown_2.BorderSizePixel = 0
+Crown_2.Position = UDim2.new(0, -14, 0, 13)
+Crown_2.Rotation = 0.000
+Crown_2.Size = UDim2.new(0, 75, 0, 75)
+Crown_2.Image = "rbxassetid://12298407748"
+Crown_2.ImageColor3 = Color3.fromRGB(255, 255, 255)
+
+Assets.Name = "Assets"
+Assets.Parent = SysBroker
+wait(0.2)
+Ticket_Asset.Name = "Ticket_Asset"
+Ticket_Asset.Parent = Assets
+Ticket_Asset.AnchorPoint = Vector2.new(0, 0.5)
+Ticket_Asset.BackgroundTransparency = 1.000
+Ticket_Asset.BorderSizePixel = 0
+Ticket_Asset.LayoutOrder = 5
+Ticket_Asset.Position = UDim2.new(1, 5, 0.5, 0)
+Ticket_Asset.Size = UDim2.new(0, 25, 0, 25)
+Ticket_Asset.ZIndex = 2
+Ticket_Asset.Image = "rbxassetid://3926305904"
+Ticket_Asset.ImageColor3 = Color3.fromRGB(255, 0, 0)
+Ticket_Asset.ImageRectOffset = Vector2.new(424, 4)
+Ticket_Asset.ImageRectSize = Vector2.new(36, 36)
+
+Click_Asset.Name = "Click_Asset"
+Click_Asset.Parent = Assets
+Click_Asset.AnchorPoint = Vector2.new(0, 0.5)
+Click_Asset.BackgroundTransparency = 1.000
+Click_Asset.BorderSizePixel = 0
+Click_Asset.Position = UDim2.new(1, 5, 0.5, 0)
+Click_Asset.Size = UDim2.new(0, 25, 0, 25)
+Click_Asset.ZIndex = 2
+Click_Asset.Image = "rbxassetid://3926305904"
+Click_Asset.ImageColor3 = Color3.fromRGB(100, 100, 100)
+Click_Asset.ImageRectOffset = Vector2.new(204, 964)
+Click_Asset.ImageRectSize = Vector2.new(36, 36)
+
+Velocity_Asset.AngularVelocity = Vector3.new(0,0,0)
+Velocity_Asset.MaxTorque = Vector3.new(50000,50000,50000)
+Velocity_Asset.P = 1250
+Velocity_Asset.Name = "BreakVelocity"
+Velocity_Asset.Parent = Assets
+
+Fly_Pad.Name = "Fly_Pad"
+Fly_Pad.Parent = Assets
+Fly_Pad.BackgroundTransparency = 1.000
+Fly_Pad.Position = UDim2.new(0.1, 0, 0.6, 0)
+Fly_Pad.Size = UDim2.new(0, 100, 0, 100)
+Fly_Pad.ZIndex = 2
+Fly_Pad.Image = "rbxassetid://6764432293"
+Fly_Pad.ImageRectOffset = Vector2.new(713, 315)
+Fly_Pad.ImageRectSize = Vector2.new(75, 75)
+Fly_Pad.Visible = false
+
+UIGradient.Color = ColorSequence.new{ColorSequenceKeypoint.new(0.00, Color3.fromRGB(18, 18, 18)), ColorSequenceKeypoint.new(1.00, Color3.fromRGB(45, 45, 45))}
+UIGradient.Rotation = 45
+UIGradient.Parent = Fly_Pad
+
+FlyAButton.Name = "FlyAButton"
+FlyAButton.Parent = Fly_Pad
+FlyAButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+FlyAButton.BackgroundTransparency = 1.000
+FlyAButton.BorderColor3 = Color3.fromRGB(20, 20, 20)
+FlyAButton.BorderSizePixel = 0
+FlyAButton.Position = UDim2.new(0, 0, 0, 30)
+FlyAButton.Size = UDim2.new(0, 30, 0, 40)
+FlyAButton.Font = Enum.Font.Oswald
+FlyAButton.Text = ""
+FlyAButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+FlyAButton.TextSize = 25.000
+FlyAButton.TextWrapped = true
+
+FlyDButton.Name = "FlyDButton"
+FlyDButton.Parent = Fly_Pad
+FlyDButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+FlyDButton.BackgroundTransparency = 1.000
+FlyDButton.BorderColor3 = Color3.fromRGB(20, 20, 20)
+FlyDButton.BorderSizePixel = 0
+FlyDButton.Position = UDim2.new(0, 70, 0, 30)
+FlyDButton.Size = UDim2.new(0, 30, 0, 40)
+FlyDButton.Font = Enum.Font.Oswald
+FlyDButton.Text = ""
+FlyDButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+FlyDButton.TextSize = 25.000
+FlyDButton.TextWrapped = true
+
+FlyWButton.Name = "FlyWButton"
+FlyWButton.Parent = Fly_Pad
+FlyWButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+FlyWButton.BackgroundTransparency = 1.000
+FlyWButton.BorderColor3 = Color3.fromRGB(20, 20, 20)
+FlyWButton.BorderSizePixel = 0
+FlyWButton.Position = UDim2.new(0, 30, 0, 0)
+FlyWButton.Size = UDim2.new(0, 40, 0, 30)
+FlyWButton.Font = Enum.Font.Oswald
+FlyWButton.Text = ""
+FlyWButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+FlyWButton.TextSize = 25.000
+FlyWButton.TextWrapped = true
+
+FlySButton.Name = "FlySButton"
+FlySButton.Parent = Fly_Pad
+FlySButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+FlySButton.BackgroundTransparency = 1.000
+FlySButton.BorderColor3 = Color3.fromRGB(20, 20, 20)
+FlySButton.BorderSizePixel = 0
+FlySButton.Position = UDim2.new(0, 30, 0, 70)
+FlySButton.Size = UDim2.new(0, 40, 0, 30)
+FlySButton.Font = Enum.Font.Oswald
+FlySButton.Text = ""
+FlySButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+FlySButton.TextSize = 25.000
+FlySButton.TextWrapped = true
+
+OpenClose.Name = "OpenClose"
+OpenClose.Parent = SysBroker
+OpenClose.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+OpenClose.BorderColor3 = Color3.fromRGB(20, 20, 20)
+OpenClose.BorderSizePixel = 0
+OpenClose.Position = UDim2.new(0, 0, 0.5, 0)
+OpenClose.Size = UDim2.new(0, 30, 0, 30)
+OpenClose.Image = "rbxassetid://12298407748"
+OpenClose.ImageColor3 = Color3.fromRGB(45, 45, 45)
+
+UICornerOC.CornerRadius = UDim.new(1, 0)
+UICornerOC.Parent = OpenClose
+
+-- Clickers / toggles
+CreateToggle(Fly_Button)
+CreateClicker(WalkSpeed_Button)
+CreateClicker(ClearCheckpoint_Button)
+CreateClicker(JumpPower_Button)
+CreateClicker(SaveCheckpoint_Button)
+CreateClicker(Respawn_Button)
+CreateClicker(FlySpeed_Button)
+CreateClicker(FaceFk_Button)
+CreateClicker(rejoinVoice_Button)
+CreateClicker(ResetLighting_Button)
+CreateClicker(ClearChatLogs_Button)
+CreateToggle(ViewTarget_Button)
+CreateToggle(FocusTarget_Button)
+CreateToggle(BenxTarget_Button)
+CreateToggle(HeadsitTarget_Button)
+CreateToggle(StandTarget_Button)
+CreateToggle(BackpackTarget_Button)
+CreateToggle(DoggyTarget_Button)
+CreateToggle(DragTarget_Button)
+CreateClicker(WhitelistTarget_Button)
+CreateClicker(TeleportTarget_Button)
+CreateClicker(AnimPlayTarget_Button)
+CreateClicker(StopAnimsTarget_Button)
+for _, b in pairs(animButtons) do CreateClicker(b) end
+CreateToggle(AntiFling_Button)
+CreateToggle(AntiChatSpy_Button)
+CreateToggle(AntiAFK_Button)
+CreateToggle(Shaders_Button)
+CreateClicker(Day_Button)
+CreateClicker(DestroyUI_Button)
+CreateClicker(Rejoin_Button)
+CreateClicker(NoRainbowUI_Button)
+CreateClicker(Mois7Hub_Button)
+CreateClicker(NamelessAdmin_Button)
+CreateClicker(AMG_Button)
+CreateClicker(FreeEmotes_Button)
+CreateClicker(InfYield_Button)
+CreateClicker(SpinGui_Button)
+CreateClicker(CopyInvite_Button)
+CreateClicker(orca_Button)
+CreateClicker(kittyHub_Button)
+
+-- ========== VIP ISLAND TWEEN TELEPORT (replaces old portalB/portal function) ==========
+local VIP_TARGET = Vector3.new(-710.88, 595.15, -2147.33)
+local VIP_TWEEN_DURATION = 2.5
+local vipTeleporting = false
+
+NoRainbowUI_Button.MouseButton1Click:Connect(function()
+    if vipTeleporting then return end
+    vipTeleporting = true
+
+    local char = plr.Character or plr.CharacterAdded:Wait()
+    local chrp = char:WaitForChild("HumanoidRootPart", 10)
+    if not chrp then
+        SendNotify("Teleport Error", "No HumanoidRootPart", 2)
+        vipTeleporting = false
+        return
+    end
+
+    SendNotify("Teleporting", "Heading to VIP Island...", 2)
+
+    chrp.Anchored = true
+    local goalCF = CFrame.new(VIP_TARGET)
+    local tween = TweenService:Create(
+        chrp,
+        TweenInfo.new(VIP_TWEEN_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+        { CFrame = goalCF }
+    )
+    tween:Play()
+    tween.Completed:Wait()
+    chrp.Anchored = false
+    vipTeleporting = false
+    SendNotify("Arrived", "Welcome to VIP Island", 2)
+end)
+-- ========== END VIP ISLAND TWEEN ==========
+
+local function ChangeSection(SectionClicked)
+	SectionClickedName = string.split(SectionClicked.Name,"_")[1]
+	for i,v in pairs(SectionList:GetChildren()) do
+		if v.Name ~= SectionClicked.Name then
+			v.Transparency = 0.5
+		else
+			v.Transparency = 0
+		end
+	end
+	for i,v in pairs(Background:GetChildren()) do
+		if v:IsA("ScrollingFrame") then
+			SectionForName = string.split(v.Name,"_")[1]
+			if string.find(SectionClickedName, SectionForName) then
+				v.Visible = true
+			else
+				v.Visible = false
+			end
+		end
+	end
+end
+
+local function UpdateTarget(player)
+	pcall(function()
+		if table.find(ForceWhitelist,player.UserId) then
+			SendNotify("System Broken","You cant target this player: @"..player.Name.." / "..player.DisplayName,5)
+			player = nil
+		end
+	end)
+	if (player ~= nil) then
+		TargetedPlayer = player.Name
+		TargetName_Input.Text = player.Name
+		UserIDTargetLabel.Text = ("UserID: "..player.UserId.."\nDisplay: "..player.DisplayName.."\nJoined: "..os.date("%d-%m-%Y", os.time()-player.AccountAge * 24 * 3600).." [Day/Month/Year]")
+		TargetImage.Image = Players:GetUserThumbnailAsync(player.UserId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size420x420)
+	else
+		TargetName_Input.Text = "@target..."
+		UserIDTargetLabel.Text = "UserID: \nDisplay: \nJoined: "
+		TargetImage.Image = "rbxassetid://10818605405"
+		TargetedPlayer = nil
+	end
+end
+
+ChangeSection(Home_Section_Button)
+Home_Section_Button.MouseButton1Click:Connect(function() ChangeSection(Home_Section_Button) end)
+Universal_Section_Button.MouseButton1Click:Connect(function() ChangeSection(Universal_Section_Button) end)
+Character_Section_Button.MouseButton1Click:Connect(function() ChangeSection(Character_Section_Button) end)
+Target_Section_Button.MouseButton1Click:Connect(function() ChangeSection(Target_Section_Button) end)
+Animations_Section_Button.MouseButton1Click:Connect(function() ChangeSection(Animations_Section_Button) end)
+Misc_Section_Button.MouseButton1Click:Connect(function() ChangeSection(Misc_Section_Button) end)
+Scripts_Section_Button.MouseButton1Click:Connect(function() ChangeSection(Scripts_Section_Button) end)
+
+ChatAlert_Button.MouseButton1Click:Connect(function()
+	for i = 1,3 do
+        local textchannel = game:GetService("TextChatService"):WaitForChild("TextChannels"):WaitForChild("RBXGeneral")
+        local message = "\u{205F}"
+        textchannel:SendAsync(message)
+	end
+end)
