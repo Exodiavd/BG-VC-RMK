@@ -177,7 +177,7 @@ end
 
 -- ========== PORTAL TELEPORT FUNCTIONS (for NoRainbowUI_Button) ==========
 local PORTAL_B_TARGET = Vector3.new(-710.88, 595.15, -2147.33)
-local PORTAL_TWEEN_DURATION = 2.5
+local PORTAL_TWEEN_DURATION = 4
 
 local function getPortalPosition(portalModel)
     local success, pivot = pcall(function()
